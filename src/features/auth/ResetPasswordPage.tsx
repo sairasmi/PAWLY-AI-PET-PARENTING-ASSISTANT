@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,13 +10,44 @@ import { friendlyAuthError } from './authErrors';
 
 type Status = 'checking' | 'ready' | 'invalid' | 'done';
 
+type RecoveryLink =
+  | { kind: 'none' }
+  | { kind: 'error' }
+  | { kind: 'code'; code: string }
+  | { kind: 'token_hash'; tokenHash: string }
+  | { kind: 'implicit' };
+
+/**
+ * The URL the app was opened with, captured when this module is evaluated —
+ * before the Supabase client reads the recovery tokens from the URL hash and
+ * clears them. Only meaningful when the app was opened on /reset-password.
+ */
+const initialRecoveryLink: RecoveryLink = readRecoveryLink();
+
+function readRecoveryLink(): RecoveryLink {
+  if (typeof window === 'undefined') return { kind: 'none' };
+  const url = new URL(window.location.href);
+  if (url.pathname !== '/reset-password') return { kind: 'none' };
+  const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
+  const query = url.searchParams;
+  if (hash.get('error') || query.get('error')) return { kind: 'error' };
+  const code = query.get('code');
+  if (code) return { kind: 'code', code };
+  const tokenHash = query.get('token_hash');
+  if (tokenHash && query.get('type') === 'recovery') return { kind: 'token_hash', tokenHash };
+  if (hash.get('type') === 'recovery' && hash.get('access_token')) return { kind: 'implicit' };
+  return { kind: 'none' };
+}
+
 export function ResetPasswordPage() {
-  const { supabase } = useAuth();
+  const { supabase, session, initializing } = useAuth();
   const navigate = useNavigate();
   const [status, setStatus] = useState<Status>('checking');
   const [values, setValues] = useState<ResetPasswordFormValues>({ password: '', confirmPassword: '' });
   const [fieldErrors, setFieldErrors] = useState<{ password?: string; confirmPassword?: string; form?: string }>({});
   const [submitting, setSubmitting] = useState(false);
+  const link = initialRecoveryLink;
+  const exchangeStarted = useRef(false);
 
   useEffect(() => {
     if (!supabase) {
@@ -24,24 +55,40 @@ export function ResetPasswordPage() {
       return;
     }
 
-    let active = true;
-
-    // The email link lands here with a recovery code in the URL; exchanging
-    // it establishes the session that authorises the password change.
-    supabase.auth
-      .exchangeCodeForSession(window.location.href)
-      .then(({ error }) => {
-        if (!active) return;
-        setStatus(error ? 'invalid' : 'ready');
-      })
-      .catch(() => {
-        if (active) setStatus('invalid');
-      });
-
-    return () => {
-      active = false;
+    // Only the first verdict counts: later session changes (for example the
+    // USER_UPDATED event after saving) must not move the page back a step.
+    const settle = (ok: boolean) => {
+      setStatus((prev) => (prev === 'checking' ? (ok ? 'ready' : 'invalid') : prev));
     };
-  }, [supabase]);
+
+    switch (link.kind) {
+      case 'code':
+        if (exchangeStarted.current) break;
+        exchangeStarted.current = true;
+        // PKCE-style link: exchange the one-time code for a recovery session.
+        supabase.auth
+          .exchangeCodeForSession(link.code)
+          .then(({ error }) => settle(!error))
+          .catch(() => settle(false));
+        break;
+      case 'token_hash':
+        if (exchangeStarted.current) break;
+        exchangeStarted.current = true;
+        supabase.auth
+          .verifyOtp({ token_hash: link.tokenHash, type: 'recovery' })
+          .then(({ error }) => settle(!error))
+          .catch(() => settle(false));
+        break;
+      case 'implicit':
+        // The client has already turned the #access_token into a session
+        // during start-up; wait for that to finish.
+        if (!initializing) settle(Boolean(session));
+        break;
+      default:
+        // No valid link (expired, already used, or the page was opened directly).
+        settle(false);
+    }
+  }, [supabase, link, initializing, session]);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();

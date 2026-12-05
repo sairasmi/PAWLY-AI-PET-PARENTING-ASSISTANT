@@ -1,7 +1,6 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { LandingPage } from '@/features/dashboard/LandingPage';
 import { Dashboard } from '@/features/dashboard/Dashboard';
-import { PlaceholderPage } from '@/features/dashboard/PlaceholderPage';
 import { MyPetsPage } from '@/features/pets/MyPetsPage';
 import { PetFormPage } from '@/features/pets/PetFormPage';
 import { PetProfilePage } from '@/features/pets/PetProfilePage';
@@ -24,6 +23,7 @@ import { GroomingDetailPage } from '@/features/grooming/pages/GroomingDetailPage
 import { AppointmentsPage } from '@/features/appointments/pages/AppointmentsPage';
 import { AppointmentFormPage } from '@/features/appointments/pages/AppointmentFormPage';
 import { AppointmentDetailPage } from '@/features/appointments/pages/AppointmentDetailPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 import { AiCarePlannerPage } from '@/features/ai-care-planner/AiCarePlannerPage';
 
 function AppShellRoute() {
@@ -45,8 +45,11 @@ export function AppRouter() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
+
+      {/* Public on purpose: the recovery link signs the user in, so this page
+          must not be behind the "signed-in users go to the dashboard" guard. */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {/* Protected application shell */}
       <Route element={<AuthGuard />}>
@@ -73,16 +76,8 @@ export function AppRouter() {
           <Route path="/app/appointments/:appointmentId" element={<AppointmentDetailPage />} />
           <Route path="/app/appointments/:appointmentId/edit" element={<AppointmentFormPage />} />
           <Route path="/app/planner" element={<AiCarePlannerPage />} />
+          <Route path="/app/settings" element={<SettingsPage />} />
         </Route>
-        <Route
-          path="/app/settings"
-          element={
-            <PlaceholderPage
-              title="Settings"
-              description="Profile settings arrive in Phase 9."
-            />
-          }
-        />
       </Route>
 
       <Route path="/dashboard" element={<Navigate to="/app/dashboard" replace />} />
