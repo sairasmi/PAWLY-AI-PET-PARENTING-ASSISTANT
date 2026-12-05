@@ -13,6 +13,17 @@ import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { AppShell } from '@/components/layout/AppShell';
 import { CareRoutinesPage } from '@/features/care/pages/CareRoutinesPage';
 import { CareHistoryPage } from '@/features/care/pages/CareHistoryPage';
+import { HealthOverviewPage } from '@/features/health/pages/HealthOverviewPage';
+import { HealthHistoryPage } from '@/features/health/pages/HealthHistoryPage';
+import { VaccinationDetailPage } from '@/features/health/pages/VaccinationDetailPage';
+import { VaccinationFormPage } from '@/features/health/pages/VaccinationFormPage';
+import { GroomingOverviewPage } from '@/features/grooming/pages/GroomingOverviewPage';
+import { GroomingHistoryPage } from '@/features/grooming/pages/GroomingHistoryPage';
+import { GroomingFormPage } from '@/features/grooming/pages/GroomingFormPage';
+import { GroomingDetailPage } from '@/features/grooming/pages/GroomingDetailPage';
+import { AppointmentsPage } from '@/features/appointments/pages/AppointmentsPage';
+import { AppointmentFormPage } from '@/features/appointments/pages/AppointmentFormPage';
+import { AppointmentDetailPage } from '@/features/appointments/pages/AppointmentDetailPage';
 
 function AppShellRoute() {
   return (
@@ -46,25 +57,21 @@ export function AppRouter() {
           <Route path="/app/pets/:petId/edit" element={<PetFormPage />} />
           <Route path="/app/care" element={<CareRoutinesPage />} />
           <Route path="/app/care/history" element={<CareHistoryPage />} />
+          <Route path="/app/health" element={<HealthOverviewPage />} />
+          <Route path="/app/health/:petId/history" element={<HealthHistoryPage />} />
+          <Route path="/app/health/:petId/vaccinations/new" element={<VaccinationFormPage />} />
+          <Route path="/app/health/vaccinations/:vaccinationId" element={<VaccinationDetailPage />} />
+          <Route path="/app/health/vaccinations/:vaccinationId/edit" element={<VaccinationFormPage />} />
+          <Route path="/app/grooming" element={<GroomingOverviewPage />} />
+          <Route path="/app/grooming/new" element={<GroomingFormPage />} />
+          <Route path="/app/grooming/pets/:petId/history" element={<GroomingHistoryPage />} />
+          <Route path="/app/grooming/:groomingId" element={<GroomingDetailPage />} />
+          <Route path="/app/grooming/:groomingId/edit" element={<GroomingFormPage />} />
+          <Route path="/app/appointments" element={<AppointmentsPage />} />
+          <Route path="/app/appointments/new" element={<AppointmentFormPage />} />
+          <Route path="/app/appointments/:appointmentId" element={<AppointmentDetailPage />} />
+          <Route path="/app/appointments/:appointmentId/edit" element={<AppointmentFormPage />} />
         </Route>
-        <Route
-          path="/app/health"
-          element={
-            <PlaceholderPage
-              title="Health Records"
-              description="Vaccinations and grooming records arrive in Phase 7."
-            />
-          }
-        />
-        <Route
-          path="/app/appointments"
-          element={
-            <PlaceholderPage
-              title="Appointments"
-              description="Vet appointment scheduling arrives in Phase 7."
-            />
-          }
-        />
         <Route
           path="/app/planner"
           element={

@@ -10,6 +10,9 @@ import { PetAvatar } from '@/features/care/components/DailyChecklist';
 import { useToggleCompletion } from '@/features/care/hooks';
 import { localDateString } from '@/features/care/service';
 import { BUCKET_LABELS, type ChecklistOccurrence } from '@/features/care/types';
+import { DashboardHealthCard } from '@/features/health/components/DashboardHealthCard';
+import { DashboardAppointmentsCard } from '@/features/appointments/components/DashboardAppointmentsCard';
+import { DashboardGroomingCard } from '@/features/grooming/components/DashboardGroomingCard';
 
 export function Dashboard() {
   const { initializing } = useAuth();
@@ -171,6 +174,13 @@ export function Dashboard() {
             <p className="mt-1 text-xs text-muted-foreground">of today's care completed</p>
           </div>
         </section>
+
+        <DashboardHealthCard />
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <DashboardAppointmentsCard />
+          <DashboardGroomingCard />
+        </div>
       </div>
     </AppShell>
   );
