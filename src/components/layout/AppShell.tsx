@@ -15,7 +15,7 @@ export function AppShell({ children, actions }: AppShellProps) {
         <Sidebar />
       </div>
 
-      <div className="flex min-h-screen flex-1 flex-col lg:pl-[248px]">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-[248px]">
         <div className="lg:hidden">
           <Topbar
             actions={

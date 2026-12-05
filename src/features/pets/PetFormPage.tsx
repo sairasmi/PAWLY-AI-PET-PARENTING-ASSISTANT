@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import { petFormSchema, emptyPetForm, type PetFormValues } from './schemas';
 import { ACTIVITY_OPTIONS, SEX_OPTIONS, SPECIES_OPTIONS } from './types';
@@ -57,6 +58,17 @@ function describePhotoError(error: unknown): string {
 export function PetFormPage() {
   const { petId } = useParams<{ petId: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  // The form writes to Supabase directly, so it must refresh every cached
+  // view of pets itself: the list, this pet's profile, and photo URLs (a new
+  // photo reuses the same storage path, so its old signed URL is stale too).
+  function refreshPetCaches() {
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['pets'] }),
+      queryClient.invalidateQueries({ queryKey: ['pet-photo'] }),
+    ]);
+  }
 
   // A pet created by this form stays in edit mode if the photo upload later
   // fails, so a retry updates the same pet instead of creating a duplicate.
@@ -218,6 +230,7 @@ export function PetFormPage() {
           .upload(path, photoFile, { upsert: true, contentType: photoFile.type });
         if (uploadError) {
           console.error('photo upload failed', uploadError);
+          void refreshPetCaches();
           setCreatedPetId(savedPetId);
           setSubmitting(false);
           setErrors({
@@ -239,6 +252,7 @@ export function PetFormPage() {
         if (clearPhotoError) throw clearPhotoError;
       }
 
+      await refreshPetCaches();
       navigate(`/app/pets/${savedPetId}`, { replace: true });
     } catch (cause) {
       console.error('pet save failed', cause);

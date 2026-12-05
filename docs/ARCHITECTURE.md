@@ -8,7 +8,8 @@ Last updated: 2026-12-04
 Pawly is a single-page React application talking directly to a Supabase
 backend (PostgreSQL, Auth, Storage) through TanStack Query. Privileged or
 secret-bearing operations — the OpenAI care-plan generation and routine
-activation — run in Supabase Edge Functions.
+activation — run in Vercel Functions (`api/*.ts`, DECISIONS_LOG #26) that
+act as the signed-in user, so RLS still applies.
 
 ```
 Browser (React SPA)
@@ -19,9 +20,11 @@ Supabase
   ├── Auth (email/password)
   ├── Postgres + RLS (owner-scoped rows)
   ├── Storage (pet photos, vaccination attachments)
-  └── Edge Functions (Deno)
-        ├── generate-care-plan  → OpenAI chat completion, returns JSON proposal
-        └── activate-care-plan  → validates + writes routine tasks
+  └── (no Edge Functions — Bolt-managed project)
+
+Vercel Functions (api/*.ts, same origin as the SPA)
+  ├── generate-care-plan  → OpenAI chat completion, returns validated JSON proposal
+  └── activate-care-plan  → re-validates + writes care_tasks with the user's JWT
 ```
 
 ## 2. Frontend architecture
@@ -64,10 +67,11 @@ Supabase
   Object paths are prefixed with the user's id; storage policies mirror
   RLS ownership. Client uploads use a presigned-free direct upload through
   supabase-js with server-validated MIME types and size limits.
-- **Edge Functions:** Deno functions deployed via the Bolt Supabase MCP.
-  They verify the caller's JWT, run with the service role only inside the
-  function, validate all input with Zod, and return generic errors. The
-  OpenAI key lives in function secrets, never in client code.
+- **Server routes:** Vercel Functions in `api/` (handlers in
+  `src/features/ai-care-planner/server/`). They verify the caller's JWT,
+  query Supabase *as that user* (no service-role key exists anywhere),
+  validate all input with Zod, and return generic errors. The OpenAI key
+  lives only in Vercel environment variables, never in client code.
 
 ## 4. Database layer
 
@@ -115,7 +119,7 @@ Design rules:
 ## 7. OpenAI integration
 
 - Model: `gpt-4o-mini` (cost-effective, JSON mode capable). Configured as
-  an Edge Function secret.
+  the `OPENAI_MODEL` Vercel environment variable.
 - Request flow: client POSTs a minimal, validated payload (pet id) to
   `generate-care-plan` → function fetches the pet server-side with the
   service role (after verifying the caller owns the pet) → builds the
@@ -137,6 +141,6 @@ Design rules:
 ## 9. Error handling
 
 - Services throw typed errors; mutations surface a single toast via a
-  shared error handler. Edge Functions always return
+  shared error handler. Server routes always return
   `{ error: { code, message } }` with generic messages; detailed logging
   stays server-side.

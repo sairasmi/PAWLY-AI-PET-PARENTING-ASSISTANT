@@ -9,7 +9,13 @@ export function friendlyAuthError(message: string): string {
   if (/rate limit|too many/i.test(message)) {
     return 'Too many attempts. Please wait a moment and try again.';
   }
-  if (/invalid|credentials|login/i.test(message)) {
+  if (/email address .* is invalid|email_address_invalid|unable to validate email/i.test(message)) {
+    return 'We can’t send email to that address. Check it for typos and try again.';
+  }
+  if (/email not confirmed/i.test(message)) {
+    return 'Please confirm your email first — check your inbox for the link.';
+  }
+  if (/invalid login|invalid credentials|credentials/i.test(message)) {
     return 'That email or password is not correct. Please try again.';
   }
   return 'Something went wrong. Please check your details and try again.';

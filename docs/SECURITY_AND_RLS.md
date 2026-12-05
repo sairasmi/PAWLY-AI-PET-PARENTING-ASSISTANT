@@ -85,16 +85,19 @@ Column-level grants protect any column users must not control.
 
 ## 5. Server-side secret management
 
-- Secrets (OpenAI key, service role) live only in Supabase Edge Function
-  secrets — never in `.env` that ships to the client, never in the repo.
-- `.env.example` contains placeholders only. `.env` is gitignored.
+- The only secret, the OpenAI key, lives in Vercel environment variables
+  (locally `.env.local`) — never in a `VITE_` variable, never in the repo.
+  No service-role key is used anywhere.
+- `.env.example` contains placeholders only. `.env` is gitignored and,
+  since Phase 10, untracked.
 - Public env exposure is limited to `VITE_SUPABASE_URL` and
   `VITE_SUPABASE_ANON_KEY` (safe by design — RLS is the gate).
 
-## 6. API security (Edge Functions)
+## 6. API security (Vercel Functions)
 
-- Every function verifies the caller's JWT (`verify_jwt: true`) and
-  checks ownership of the referenced pet before any service-role query.
+- Every route verifies the caller's JWT (`auth.getUser`) and checks
+  ownership of the referenced pet; all queries run as that user, so RLS
+  applies.
 - All request bodies validated with Zod; unknown fields stripped.
 - Responses are generic on failure: `{ "error": { "code": "...",
   "message": "..." } }` — no stack traces, no key material, no model

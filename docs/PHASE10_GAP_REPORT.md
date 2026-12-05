@@ -63,7 +63,61 @@ found by reading the code and has not been run end to end yet.
 | H1 | Fixed | `/app/settings`: a blank name is rejected ("Please enter a name."). A new name saves, survives a reload and shows in the dashboard greeting; the original name was then restored. "Sign out" lands on `/login`, the auth token is removed from localStorage, and Back does not reopen the app. No console errors. |
 | H2 | Fixed | `.env`, `project-bolt-sb1-zrsvn2tw.zip` and `tsconfig.*.tsbuildinfo` untracked; `*.tsbuildinfo` and `*.zip` added to `.gitignore`. The files stay on disk. **Before the next production deploy, Vercel must have `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set**, because the build can no longer read them from the repo. |
 
+| M1 | Fixed | Sign-up checks `data.session`; with no session it shows "Check your email to confirm your account" instead of bouncing to `/login`. The live project auto-confirms, so the signed-in path was the one executed. |
+| M2 | Fixed | Edge Function / service-role references replaced with Vercel Functions (`api/`) across README and `docs/`. |
+| M3 | Fixed | "Weekly care completion" bar chart (Recharts) on the dashboard, last 7 days, with a screen-reader list. Executed: completing a task moved today's bar and the summary line. |
+| L1 | Fixed | `DashboardDemo.tsx` deleted. |
+| L5 | Fixed | `package.json` name is `pawly`. |
+| M4, L6 | Open | Need a new table or migration; not done without approval. |
+| M5 | Left as is | Your decision. |
+
 Typecheck clean · lint at baseline (13 problems, unchanged) · build OK.
+
+## QA results (executed on localhost:5191 against the live Supabase project)
+
+A new account was registered through the UI for this pass. Its credentials are kept in a git-ignored local file only.
+
+**Auth**
+
+| Check | Result |
+|---|---|
+| Home → Get started → Sign up; empty form shows validation | Pass |
+| Sign up creates the account and lands on the dashboard | Pass |
+| Wrong password shows an error; correct password logs in | Pass |
+| Session survives a reload | Pass |
+| Signed-in visit to `/login` redirects to the dashboard | Pass |
+| Protected route while signed out redirects to `/login` | Pass |
+| Expired / tampered session redirects to `/login` and clears the token | Pass |
+| Logout (desktop and mobile drawer) clears the session; Back does not reopen the app | Pass |
+| Forgot password: empty form shows "Enter a valid email address" | Pass |
+| Forgot password: undeliverable address shows a correct message | **Bug found and fixed** (it said "email or password is not correct") |
+| Reset link (implicit flow) opens the new-password form; expired link shows the expired message | Pass (C1). Email delivery not tested: no real inbox. |
+| Settings: change display name, sign out | Pass (H1) |
+
+**Features (end to end, real data)**
+
+Pet with photo (create, edit) · feeding and walking schedules · custom care task · task completion updates the checklist and weekly chart · vaccination with date validation and a private PDF · grooming with interval pre-fill · vet appointment · AI planner generates tasks, approval adds them with AI badges. All pass after the fixes below.
+
+**Bugs found during QA and fixed**
+
+| Bug | Fix |
+|---|---|
+| Pet profile showed old values after an edit | `PetFormPage` invalidates the `pets` and `pet-photo` queries before navigating |
+| Dialog submit button unreachable on short screens | `DialogContent` is height-capped and scrolls |
+| Feeding/walking schedule rows listed under "Custom care tasks" | Custom list filters out schedule shadow tasks |
+| Horizontal overflow on the Care page and on the dashboard at 375 px | `min-w-0` on the app column and the dashboard grid items |
+| Mobile navigation drawer clipped to the header height | Drawer rendered through a portal (the header's `backdrop-blur` made it the containing block) |
+| Forgot password showed the wrong error | `friendlyAuthError` maps invalid-address and unconfirmed-email errors before the generic credentials case |
+
+Mobile (375 × 812): every app page checked, none scrolls horizontally.
+
+**Cross-account isolation (A/B)**
+
+A script signed in as two real accounts with the anon key only (no service-role key). Each tried to read, update and delete the other's rows by id in all 9 tables, to insert a care task and a vaccination on the other's pet, and to download, sign, list, upload into, remove and publicly fetch the other's files in `pet-photos` and `pet-documents`.
+
+- QA account attacked by account A: **47/47 checks pass.** Every read returns 0 rows, every write affects 0 rows or is rejected, the victim's rows and files are unchanged, and public URLs return 400.
+- Account A attacked by the QA account: every check that could run passes (pets, vaccinations, profiles, inserts). Account A has no schedules, tasks, grooming, appointments or files, so those 8 checks had nothing to test.
+- Anonymous client: 0 rows from all 9 tables.
 
 ## Proposed fixes (original proposal)
 

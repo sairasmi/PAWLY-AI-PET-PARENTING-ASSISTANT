@@ -29,7 +29,7 @@ export function SignupPage() {
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState<false | 'signed-in' | 'confirm-email'>(false);
 
   function update<K extends keyof SignupFormValues>(key: K, value: string) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -58,7 +58,7 @@ export function SignupPage() {
     }
 
     setSubmitting(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
       options: {
@@ -72,9 +72,16 @@ export function SignupPage() {
       return;
     }
 
-    // Email confirmation is disabled for this build, so a session is created
-    // immediately and we can go straight in.
-    setSuccess(true);
+    // With email confirmation off (the current project setting) Supabase
+    // returns a session straight away. If confirmation is ever switched on,
+    // there is no session yet: ask the user to confirm instead of sending
+    // them to a dashboard the guard would bounce them out of.
+    if (!data.session) {
+      setSubmitting(false);
+      setSuccess('confirm-email');
+      return;
+    }
+    setSuccess('signed-in');
     setTimeout(() => navigate('/app/dashboard', { replace: true }), 900);
   }
 
@@ -92,7 +99,18 @@ export function SignupPage() {
         </p>
       </div>
 
-      {success ? (
+      {success === 'confirm-email' ? (
+        <div className="space-y-4 rounded-2xl border border-success/30 bg-success/10 p-4 text-center text-sm text-success-foreground">
+          <p className="font-medium">Check your email to confirm your account.</p>
+          <p>
+            We sent a link to <span className="font-medium">{values.email.trim()}</span>. Open it, then{' '}
+            <Link to="/login" className="font-medium underline underline-offset-4">
+              sign in
+            </Link>
+            .
+          </p>
+        </div>
+      ) : success ? (
         <div className="rounded-2xl border border-success/30 bg-success/10 p-4 text-center text-sm font-medium text-success-foreground">
           Your account is ready. Taking you to your dashboard…
         </div>

@@ -69,7 +69,7 @@ completion gate. A phase starts only after the previous gate passes.
 ## Phase 8 — AI Care Planner
 
 - **Depends on:** Phases 3, 6.
-- **Scope:** `generate-care-plan` + `activate-care-plan` Edge Functions,
+- **Scope:** `generate-care-plan` + `activate-care-plan` server routes (delivered as Vercel Functions, DECISIONS_LOG #26),
   review editor, activation into `care_tasks`.
 - **Gate:** AC-8.*, AC-9.* pass; key only in function secrets.
 

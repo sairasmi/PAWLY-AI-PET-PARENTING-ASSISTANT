@@ -89,7 +89,7 @@ running app.
 - **AC-8.2** The proposal is based on the pet's species, breed, age,
   weight, activity level and existing routines, and is rendered as a
   reviewable checklist.
-- **AC-8.3** The OpenAI call happens in a Supabase Edge Function; no
+- **AC-8.3** The OpenAI call happens in a server-side Vercel Function; no
   client-side code can read the OpenAI key.
 
 ## AC-9 Editable AI-generated checklists

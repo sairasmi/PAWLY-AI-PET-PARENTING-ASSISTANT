@@ -41,7 +41,7 @@ visible error states, not blank screens.
   second session's token — every attempt must fail or return empty.
 - Confirm no table is readable by `anon`.
 - Verify `user_id` cannot be set to another user on insert/update.
-- Verify Edge Functions: no JWT → 401; valid JWT + other user's petId → 403;
+- Verify the `api/` routes: no JWT → 401; valid JWT + other user's petId → 403;
   oversized/malformed body → 400 with generic message.
 - Verify no OpenAI key or service-role key appears in the client bundle
   (`dist/` inspection) or in network responses.

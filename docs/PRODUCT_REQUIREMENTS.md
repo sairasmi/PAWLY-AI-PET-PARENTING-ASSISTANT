@@ -78,7 +78,7 @@ a calm daily dashboard.
   routines.
 - The AI returns a structured proposal; the user reviews and edits it in a
   checklist editor; the user explicitly saves/activates it.
-- Generation happens server-side in a Supabase Edge Function; the OpenAI
+- Generation happens server-side in a Vercel Function; the OpenAI
   key is never exposed to the client.
 
 ### FR-9 Editable AI-generated checklists

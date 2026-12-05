@@ -10,6 +10,7 @@ import { PetAvatar } from '@/features/care/components/DailyChecklist';
 import { useToggleCompletion } from '@/features/care/hooks';
 import { localDateString } from '@/features/care/service';
 import { BUCKET_LABELS, type ChecklistOccurrence } from '@/features/care/types';
+import { WeeklyCompletionCard } from '@/features/care/components/WeeklyCompletionCard';
 import { DashboardHealthCard } from '@/features/health/components/DashboardHealthCard';
 import { DashboardAppointmentsCard } from '@/features/appointments/components/DashboardAppointmentsCard';
 import { DashboardGroomingCard } from '@/features/grooming/components/DashboardGroomingCard';
@@ -146,7 +147,7 @@ export function Dashboard() {
           </div>
         </section>
 
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Care overview">
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0" aria-label="Care overview">
           <div className="rounded-[1rem] border border-border bg-card p-5 shadow-card transition-transform duration-200 hover:-translate-y-0.5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold uppercase tracking-[0.13em] text-muted-foreground">Today's tasks</p>
@@ -183,9 +184,11 @@ export function Dashboard() {
           </div>
         </section>
 
+        <WeeklyCompletionCard />
+
         <DashboardHealthCard />
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
           <DashboardAppointmentsCard />
           <DashboardGroomingCard />
         </div>

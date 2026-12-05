@@ -30,8 +30,8 @@ Give pet owners a single, calm, trustworthy place to:
 | Routing | React Router |
 | Forms & validation | React Hook Form + Zod |
 | Data fetching & caching | TanStack Query |
-| Backend | Supabase (Auth, PostgreSQL, Storage, Edge Functions) |
-| AI | OpenAI API (via Supabase Edge Functions only) |
+| Backend | Supabase (Auth, PostgreSQL, Storage) + Vercel Functions (`api/`) |
+| AI | OpenAI API (server-side only, via Vercel Functions `api/generate-care-plan` and `api/activate-care-plan`) |
 | Charts | Recharts |
 | Dates | date-fns |
 
@@ -62,7 +62,8 @@ pawly/
 │   └── types/                # Shared TypeScript types
 ├── supabase/
 │   ├── migrations/           # SQL migrations (applied in phase order)
-│   └── functions/            # Edge Functions (generate-care-plan, activate-care-plan)
+│   └── verification/         # RLS verification SQL
+├── api/                      # Vercel Functions (AI Care Planner)
 ├── .env.example              # Placeholder-only environment template
 └── README.md
 ```

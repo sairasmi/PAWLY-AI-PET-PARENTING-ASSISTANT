@@ -11,9 +11,9 @@ Last updated: 2026-12-04
 > `src/features/ai-care-planner/contract.ts`. Auth, error envelope and
 > status-code conventions below still apply.
 
-## Conventions (all Edge Functions)
+## Conventions (all server routes)
 
-- Auth: `Authorization: Bearer <supabase JWT>`; `verify_jwt: true`.
+- Auth: `Authorization: Bearer <supabase JWT>`, verified with `auth.getUser`.
 - Success: HTTP 200 with `Content-Type: application/json`.
 - Failure: 400 (bad input), 401 (missing/invalid JWT), 403 (not owner),
   429 (rate limited), 500 (unexpected) with body
@@ -84,7 +84,7 @@ Schema: `items` 1..21, each with `daysOfWeek` non-empty subset of 1..7.
 | `pet_not_found` | 403 | Pet missing or caller not owner |
 | `duplicate_limit` | 409 | Every item already exists (nothing to insert) |
 
-## 3. Client-side data access (not Edge Functions)
+## 3. Client-side data access (not server routes)
 
 All other reads/writes go through supabase-js directly against RLS-protected
 tables, wrapped in feature services. Table contracts are defined by

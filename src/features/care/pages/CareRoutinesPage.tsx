@@ -7,7 +7,7 @@ import { DailyChecklist } from '../components/DailyChecklist';
 import { FeedingSection } from '../components/FeedingSection';
 import { WalkingSection } from '../components/WalkingSection';
 import { CareTaskForm } from '../components/CareTaskForm';
-import { isAiTask } from '../service';
+import { isAiTask, isShadowTask } from '../service';
 
 export function CareRoutinesPage() {
   const today = new Date();
@@ -75,7 +75,9 @@ function CustomTasksSection() {
     );
   }
 
-  const manual = (tasks ?? []).filter((task) => task.source === 'manual');
+  // Every row is stored with source='manual' (authenticated users cannot set
+  // `source`), so feeding/walking helper rows are told apart by their notes marker.
+  const manual = (tasks ?? []).filter((task) => !isShadowTask(task));
   const petsById = new Map(pets.map((pet) => [pet.id, pet]));
 
   return (

@@ -60,9 +60,11 @@ pawly/
 │
 ├── supabase/
 │   ├── migrations/                # SQL migrations, applied in order
-│   └── functions/
-│       ├── generate-care-plan/    # Edge Function: OpenAI proposal
-│       └── activate-care-plan/    # Edge Function: validated routine activation
+│   └── verification/              # RLS verification SQL
+│
+├── api/
+│   ├── generate-care-plan.ts      # Vercel Function: OpenAI proposal
+│   └── activate-care-plan.ts      # Vercel Function: validated routine activation
 │
 ├── .env.example                   # Placeholders only
 ├── .gitignore
