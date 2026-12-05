@@ -3,6 +3,14 @@
 Status: Proposed for V1 (implemented in Phase 8)
 Last updated: 2026-12-04
 
+> **Phase 9 update (2026-12-06):** `generate-care-plan` and
+> `activate-care-plan` are implemented as Vercel Functions at
+> `/api/generate-care-plan` and `/api/activate-care-plan` (DECISIONS_LOG
+> #26). The request/response shapes below were superseded; the
+> implemented contract is in `AI_CARE_PLANNER.md` §3–§9 and
+> `src/features/ai-care-planner/contract.ts`. Auth, error envelope and
+> status-code conventions below still apply.
+
 ## Conventions (all Edge Functions)
 
 - Auth: `Authorization: Bearer <supabase JWT>`; `verify_jwt: true`.

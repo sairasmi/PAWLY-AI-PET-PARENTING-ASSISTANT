@@ -76,6 +76,8 @@ export interface CareTaskInput {
   notes: string | null;
   timeOfDay: string | null;
   daysOfWeek: number[];
+  /** Keep the AI Care Planner marker when editing an AI task. */
+  aiTagged?: boolean;
 }
 
 export const CATEGORY_LABELS: Record<CareTaskCategory, string> = {
@@ -136,4 +138,6 @@ export interface ChecklistOccurrence {
   completedAt: string | null;
   /** True when the item is managed by a feeding/walking schedule. */
   scheduleManaged: boolean;
+  /** True when the task was approved from the AI Care Planner. */
+  aiSuggested: boolean;
 }

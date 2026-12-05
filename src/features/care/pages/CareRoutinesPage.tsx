@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ListChecks } from 'lucide-react';
+import { ArrowRight, ListChecks, Sparkles } from 'lucide-react';
 import { usePets } from '@/features/pets/hooks';
 import { useCareTasks, useDeleteCareTask } from '../hooks';
 import { formatDaysLabel } from '../components/formatHelpers';
@@ -7,6 +7,7 @@ import { DailyChecklist } from '../components/DailyChecklist';
 import { FeedingSection } from '../components/FeedingSection';
 import { WalkingSection } from '../components/WalkingSection';
 import { CareTaskForm } from '../components/CareTaskForm';
+import { isAiTask } from '../service';
 
 export function CareRoutinesPage() {
   const today = new Date();
@@ -97,7 +98,15 @@ function CustomTasksSection() {
               className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3"
             >
               <div className="min-w-0">
-                <p className="truncate font-medium text-foreground">{task.title}</p>
+                <p className="truncate font-medium text-foreground">
+                  {task.title}
+                  {isAiTask(task) ? (
+                    <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-honey/25 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-foreground/80">
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      AI
+                    </span>
+                  ) : null}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {petsById.get(task.pet_id)?.name ?? 'Unknown pet'} ·{' '}
                   {task.time_of_day ? `${task.time_of_day.slice(0, 5)} · ` : ''}

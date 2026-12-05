@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useSaveCareTask } from '../hooks';
 import { careTaskSchema, type CareTaskFormValues } from '../schemas';
 import type { CareTask } from '../types';
+import { isAiTask, visibleTaskNotes } from '../service';
 import { DaysField, FormShell, PetSelect, TimeField } from './ScheduleFormControls';
 
 interface FormErrors {
@@ -47,7 +48,7 @@ export function CareTaskForm({
       ? {
           petId: task.pet_id,
           title: task.title,
-          notes: task.notes ?? '',
+          notes: visibleTaskNotes(task.notes) ?? '',
           timeOfDay: task.time_of_day ? task.time_of_day.slice(0, 5) : '',
           daysOfWeek: task.days_of_week,
         }
@@ -81,6 +82,7 @@ export function CareTaskForm({
           notes: parsed.data.notes || null,
           timeOfDay: parsed.data.timeOfDay || null,
           daysOfWeek: parsed.data.daysOfWeek,
+          aiTagged: task ? isAiTask(task) : false,
         },
       });
       setOpen(false);

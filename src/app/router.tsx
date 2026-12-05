@@ -24,6 +24,7 @@ import { GroomingDetailPage } from '@/features/grooming/pages/GroomingDetailPage
 import { AppointmentsPage } from '@/features/appointments/pages/AppointmentsPage';
 import { AppointmentFormPage } from '@/features/appointments/pages/AppointmentFormPage';
 import { AppointmentDetailPage } from '@/features/appointments/pages/AppointmentDetailPage';
+import { AiCarePlannerPage } from '@/features/ai-care-planner/AiCarePlannerPage';
 
 function AppShellRoute() {
   return (
@@ -71,16 +72,8 @@ export function AppRouter() {
           <Route path="/app/appointments/new" element={<AppointmentFormPage />} />
           <Route path="/app/appointments/:appointmentId" element={<AppointmentDetailPage />} />
           <Route path="/app/appointments/:appointmentId/edit" element={<AppointmentFormPage />} />
+          <Route path="/app/planner" element={<AiCarePlannerPage />} />
         </Route>
-        <Route
-          path="/app/planner"
-          element={
-            <PlaceholderPage
-              title="AI Care Planner"
-              description="AI-generated care routines arrive in Phase 8."
-            />
-          }
-        />
         <Route
           path="/app/settings"
           element={
