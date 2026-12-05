@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Clock3, Footprints, Utensils } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock3, Footprints, Sparkles, Utensils } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -43,12 +43,20 @@ export function Dashboard() {
               A clear view of today's care, so you can spend more of it together.
             </p>
           </div>
-          <Button asChild className="h-11 shrink-0 px-5">
-            <Link to="/app/pets">
-              Add a pet
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <Button asChild variant="outline" className="h-11 px-5">
+              <Link to="/app/planner">
+                <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
+                Create a Care Plan
+              </Link>
+            </Button>
+            <Button asChild className="h-11 px-5">
+              <Link to="/app/pets">
+                Add a pet
+                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
         </section>
 
         <section className="overflow-hidden rounded-[1.25rem] bg-primary text-primary-foreground shadow-card">

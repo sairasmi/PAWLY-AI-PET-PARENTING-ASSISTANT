@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Cat, Check, Clock3, Dog, PawPrint, Plus } from 'lucide-react';
+import { Cat, Check, Clock3, Dog, PawPrint, Plus, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -183,6 +183,15 @@ function ChecklistRow({ occurrence, date }: { occurrence: ChecklistOccurrence; d
           )}
         >
           {occurrence.title}
+          {occurrence.aiSuggested ? (
+            <span
+              className="ml-2 inline-flex items-center gap-1 rounded-full bg-honey/25 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-foreground/80"
+              title="Added from an AI care plan you approved"
+            >
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              AI
+            </span>
+          ) : null}
         </p>
         <p className="truncate text-xs text-muted-foreground">
           {occurrence.petName} · {occurrence.category}
