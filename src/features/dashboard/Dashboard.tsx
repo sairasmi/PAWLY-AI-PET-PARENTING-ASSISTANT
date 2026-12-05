@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Clock3, Footprints, Utensils } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock3, Footprints, Sparkles, Utensils } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -10,6 +10,9 @@ import { PetAvatar } from '@/features/care/components/DailyChecklist';
 import { useToggleCompletion } from '@/features/care/hooks';
 import { localDateString } from '@/features/care/service';
 import { BUCKET_LABELS, type ChecklistOccurrence } from '@/features/care/types';
+import { DashboardHealthCard } from '@/features/health/components/DashboardHealthCard';
+import { DashboardAppointmentsCard } from '@/features/appointments/components/DashboardAppointmentsCard';
+import { DashboardGroomingCard } from '@/features/grooming/components/DashboardGroomingCard';
 
 export function Dashboard() {
   const { initializing } = useAuth();
@@ -40,12 +43,20 @@ export function Dashboard() {
               A clear view of today's care, so you can spend more of it together.
             </p>
           </div>
-          <Button asChild className="h-11 shrink-0 px-5">
-            <Link to="/app/pets">
-              Add a pet
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <Button asChild variant="outline" className="h-11 px-5">
+              <Link to="/app/planner">
+                <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
+                Create a Care Plan
+              </Link>
+            </Button>
+            <Button asChild className="h-11 px-5">
+              <Link to="/app/pets">
+                Add a pet
+                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
         </section>
 
         <section className="overflow-hidden rounded-[1.25rem] bg-primary text-primary-foreground shadow-card">
@@ -171,6 +182,13 @@ export function Dashboard() {
             <p className="mt-1 text-xs text-muted-foreground">of today's care completed</p>
           </div>
         </section>
+
+        <DashboardHealthCard />
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <DashboardAppointmentsCard />
+          <DashboardGroomingCard />
+        </div>
       </div>
     </AppShell>
   );

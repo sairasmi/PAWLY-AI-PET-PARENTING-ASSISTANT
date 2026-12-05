@@ -56,6 +56,15 @@ completion gate. A phase starts only after the previous gate passes.
 - **Scope:** vaccinations (due-soon/overdue flags, attachments),
   grooming (auto next-due), appointments CRUD.
 - **Gate:** AC-5.*, AC-6.*, AC-7.* pass.
+- **Status (2026-12-06):** vaccinations delivered — health overview, record
+  CRUD, derived due-date status, private documents, health history and the
+  dashboard health card. Grooming and appointments were out of scope for the
+  Phase 7 brief and remain open (DECISIONS_LOG #18).
+- **Status (2026-12-06, "Phase 8" brief):** grooming (sessions, history,
+  owner-confirmed next due dates, mark as done) and vet appointments (CRUD,
+  upcoming/history, completed/cancelled/reopen) delivered with dashboard cards
+  (DECISIONS_LOG #22–25). Grooming's next date is pre-filled from the owner's
+  own interval and confirmed, not generated automatically.
 
 ## Phase 8 — AI Care Planner
 

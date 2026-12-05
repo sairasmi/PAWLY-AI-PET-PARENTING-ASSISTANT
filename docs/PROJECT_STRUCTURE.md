@@ -37,8 +37,9 @@ pawly/
 │   │   ├── dashboard/             # Dashboard page + widgets
 │   │   ├── pets/                  # Pet list, create/edit, pet context
 │   │   ├── care/                  # Feeding + walking + daily checklist
-│   │   ├── health/                # Vaccinations + grooming
-│   │   ├── appointments/          # Vet appointments
+│   │   ├── health/                # Vaccinations: service, hooks, status, schemas, components/, pages/
+│   │   ├── grooming/              # Grooming sessions: service, hooks, status, schemas, components/, pages/
+│   │   ├── appointments/          # Vet appointments: service, hooks, status, schemas, components/, pages/
 │   │   ├── ai-care-planner/       # Generator, review editor, activation
 │   │   └── settings/              # Profile settings
 │   │

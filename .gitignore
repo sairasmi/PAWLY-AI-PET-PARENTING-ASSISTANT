@@ -26,3 +26,7 @@ supabase/functions/**/.env
 *.njsproj
 *.sln
 *.sw?
+
+# Build caches and local archives
+*.tsbuildinfo
+*.zip

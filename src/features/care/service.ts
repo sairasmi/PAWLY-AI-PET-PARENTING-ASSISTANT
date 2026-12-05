@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { format } from 'date-fns';
 import { isoWeekday } from '@/lib/date';
 import type { Pet } from '@/features/pets/types';
+import { AI_NOTES_PREFIX } from '@/features/ai-care-planner/contract';
 import type {
   CareTask,
   CareTaskInput,
@@ -25,6 +26,25 @@ export function shadowMarker(type: 'feeding' | 'walking', scheduleId: string): s
 
 export function isShadowTask(task: CareTask): boolean {
   return task.notes?.startsWith(SHADOW_PREFIX) ?? false;
+}
+
+/** True for tasks approved from the AI Care Planner (see DECISIONS_LOG #19). */
+export function isAiTask(task: Pick<CareTask, 'source' | 'notes'>): boolean {
+  return task.source === 'ai' || (task.notes?.startsWith(AI_NOTES_PREFIX) ?? false);
+}
+
+/** Task notes as the user should see them (internal markers removed). */
+export function visibleTaskNotes(notes: string | null): string | null {
+  if (!notes) return null;
+  const text = notes.startsWith(AI_NOTES_PREFIX) ? notes.slice(AI_NOTES_PREFIX.length) : notes;
+  return text.trim() ? text : null;
+}
+
+/** Re-applies the AI marker when an AI task's notes are edited. */
+export function notesForSave(notes: string | null, aiTagged: boolean): string | null {
+  const text = notes?.trim() ? notes.trim() : '';
+  if (aiTagged) return `${AI_NOTES_PREFIX}${text}`;
+  return text || null;
 }
 
 export function localDateString(date: Date): string {
@@ -277,7 +297,7 @@ export async function createCareTask(input: CareTaskInput): Promise<void> {
     time_of_day: input.timeOfDay || null,
     days_of_week: input.daysOfWeek,
     category: 'custom',
-    source: 'manual',
+    // `source` is not writable by authenticated users; the DB default is 'manual'.
   });
   if (error) throw error;
 }
@@ -288,7 +308,7 @@ export async function updateCareTask(taskId: string, input: CareTaskInput): Prom
     .from('care_tasks')
     .update({
       title: input.title,
-      notes: input.notes || null,
+      notes: notesForSave(input.notes, input.aiTagged ?? false),
       time_of_day: input.timeOfDay || null,
       days_of_week: input.daysOfWeek,
     })
@@ -410,6 +430,7 @@ export function buildDayChecklist(source: ChecklistSource, date: Date): DayCheck
       category: ChecklistOccurrence['category'];
       timeOfDay: string | null;
       scheduleManaged: boolean;
+      aiSuggested?: boolean;
     },
   ) {
     if (!pet) return;
@@ -428,6 +449,7 @@ export function buildDayChecklist(source: ChecklistSource, date: Date): DayCheck
       completed: Boolean(completion),
       completedAt: completion?.completed_at ?? null,
       scheduleManaged: item.scheduleManaged,
+      aiSuggested: item.aiSuggested ?? false,
     });
   }
 
@@ -468,10 +490,11 @@ export function buildDayChecklist(source: ChecklistSource, date: Date): DayCheck
     push(`task:${task.id}`, pet, {
       taskId: task.id,
       title: task.title,
-      detail: task.notes,
+      detail: visibleTaskNotes(task.notes),
       category: task.category,
       timeOfDay: task.time_of_day,
       scheduleManaged: false,
+      aiSuggested: isAiTask(task),
     });
   }
 

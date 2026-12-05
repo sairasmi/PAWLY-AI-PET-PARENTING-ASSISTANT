@@ -1,115 +1,150 @@
 # AI_CARE_PLANNER.md
 
-Status: Approved for V1 (implemented in Phase 8)
-Last updated: 2026-12-04
+Status: Implemented in Phase 9 (see DECISIONS_LOG #26–#29)
+Last updated: 2026-12-06
 
 ## 1. What it does
 
-From a pet's profile, the user taps **Generate care routine**. Pawly asks
-OpenAI (server-side only) for a proposed daily and weekly care routine,
-shows it as a fully editable checklist, and only writes anything to the
-database when the user taps **Save & activate**.
+On **AI Care Planner** (`/app/planner`, also "Create a Care Plan" on the
+dashboard) the owner picks a pet, writes a request in plain language (or
+picks an example), optionally adds context, and taps **Generate plan**.
+Pawly asks OpenAI — server-side only — for a structured routine, shows it
+for review and editing, and writes nothing until the owner taps
+**Approve & add N tasks**.
 
-## 2. User input
+Example requests offered in the UI: "Create a daily routine for my dog",
+"Build a weekly grooming and exercise plan", "Help organize feeding and
+walking times", "Create a routine for a low-activity indoor cat".
 
-No free-form text is required. The planner reads structured profile data:
-species, breed, birth date (→ age), weight, activity level, feeding notes,
-existing routines (titles + times only), and — for V1 — one optional short
-"focus" field (max 200 chars, e.g. "puppy, needs more enrichment").
+## 2. Where the code lives
 
-## 3. Request flow
+| Piece | Path |
+| --- | --- |
+| Shared contract (Zod schemas, limits, error codes, disclaimer) | `src/features/ai-care-planner/contract.ts` |
+| Page (form, review editor, approval) | `src/features/ai-care-planner/AiCarePlannerPage.tsx` |
+| Browser client for the two routes | `src/features/ai-care-planner/api.ts` |
+| Server handlers (auth, context, OpenAI call, validation, save) | `src/features/ai-care-planner/server/*` |
+| Vercel Functions (production) | `api/generate-care-plan.ts`, `api/activate-care-plan.ts` |
+| Dev-only route middleware | `vite.config.ts` (`pawly-dev-api-routes`) |
 
-1. Client POSTs `{ petId }` (Zod-validated) to the `generate-care-plan`
-   Edge Function with the caller's JWT.
-2. The function verifies the JWT, loads the pet with the service role,
-   and confirms `pet.user_id = caller` — otherwise a generic 403.
-3. The function builds the prompt and calls OpenAI (`gpt-4o-mini`,
-   JSON response format, temperature 0.7, max ~1200 tokens, 25s timeout).
-4. The raw model output is validated with Zod; invalid output triggers one
-   automatic repair retry (append the validation error, ask for corrected
-   JSON), then a generic error.
-5. The validated proposal is returned to the client. Nothing is persisted
-   yet.
+Supabase Edge Functions were the original plan; they cannot be deployed to
+the Bolt-managed project, so the same handlers run as Vercel Functions
+(DECISIONS_LOG #26).
 
-## 4. Structured JSON response
+## 3. Request flow — generate
+
+1. Browser POSTs `{ petId, instruction, extraContext?, today? }` to
+   `/api/generate-care-plan` with the user's Supabase access token.
+2. Server verifies the JWT with Supabase Auth (`auth.getUser`), validates
+   the body (Zod, 8 KB cap, 3–600 char instruction, ≤600 char context),
+   and confirms the pet exists, is not archived and belongs to the caller.
+   Browser-supplied user ids or pet data are never used.
+3. Server loads the context **as the caller** (RLS applies): pet profile
+   (species, breed, age derived from birth date, sex, weight, activity
+   level, notes ≤300 chars), feeding and walking schedules, active care
+   tasks with completions in the last 14 days, latest record per vaccine
+   with overdue/upcoming status, grooming activities with status, and up
+   to 5 upcoming scheduled appointments (date + reason only). Owner
+   identity, vet names, clinics, document and photo paths are not sent.
+   Missing data (no birth date, weight, breed, feeding/walking schedule,
+   vaccination records) is listed for the model and in the result.
+4. One Chat Completions call (`OPENAI_MODEL`, default `gpt-4o-mini`,
+   temperature 0.4, strict JSON schema, `max_completion_tokens`
+   `OPENAI_MAX_OUTPUT_TOKENS`, `OPENAI_TIMEOUT_MS` timeout). Owner text is
+   placed only in the user message between delimiters, marked untrusted.
+5. Output is validated and sanitised (section 5) and returned. Nothing is
+   persisted.
+
+## 4. Plan contract (returned to the browser)
 
 ```json
 {
-  "proposal": {
-    "summary": "A calm daily routine for an adult beagle",
-    "daily": [
-      {
-        "title": "Morning walk — 25 minutes",
-        "category": "walking",
-        "timeOfDay": "07:30",
-        "daysOfWeek": [1,2,3,4,5,6,7],
-        "notes": "Keep a steady pace; sniff breaks are good"
-      }
-    ],
-    "weekly": [
-      {
-        "title": "Brush coat",
-        "category": "grooming",
-        "timeOfDay": null,
-        "daysOfWeek": [3, 6],
-        "notes": null
-      }
-    ]
-  }
+  "pet_id": "uuid",
+  "plan_title": "string ≤100",
+  "summary": "string ≤600",
+  "assumptions": ["string ≤200", "… max 8"],
+  "missing_information": ["string ≤200", "… max 8"],
+  "tasks": [
+    {
+      "title": "string ≤80",
+      "description": "string ≤200 | null",
+      "category": "feeding | walking | grooming | health | custom",
+      "scheduled_time": "HH:MM | null (any time)",
+      "recurrence": ["Monday", "…", "Sunday"],
+      "priority": "low | medium | high",
+      "reason": "string ≤200 | null"
+    }
+  ],
+  "professional_review_required": true,
+  "disclaimer": "fixed server text",
+  "removed_unsafe_count": 0
 }
 ```
 
-`category` ∈ `feeding | walking | grooming | health | custom`;
-`daysOfWeek` ISO 1-7 subset; `timeOfDay` nullable `HH:mm`. The Zod schema
-rejects anything outside these shapes.
+## 5. Validation of model output
 
-## 5. Validation
+- Non-JSON, missing fields, wrong types, unknown categories, priorities or
+  weekday names → the whole response is rejected (`invalid_model_output`).
+- Per task: invalid `HH:MM`, empty recurrence or empty title → task dropped.
+  Long text is clipped to the limits; duplicate tasks are removed; at most
+  12 tasks are kept; unknown fields are stripped.
+- Safety filter: tasks that mention medication, doses/amounts (mg, ml…),
+  prescriptions, diagnoses or stopping treatment are removed; tasks that
+  mention vaccines are kept only if they name a vaccine on record.
+  `removed_unsafe_count` tells the UI how many were removed.
+- No usable tasks and no professional-review flag → rejected.
+- `finish_reason = length` → `output_truncated`. A refusal → rejected.
+- The browser re-validates the response with the same schema before
+  rendering. No model output is ever executed or used as SQL.
 
-- Server-side Zod parse of the model output (after JSON extraction from
-  the response).
-- Server-side sanity limits: ≤ 14 daily items, ≤ 7 weekly items, title
-  ≤ 80 chars, notes ≤ 240 chars. Extra items are dropped, not errored.
-- Client re-validates the proposal with the same schema before rendering
-  the editor (defense in depth).
+## 6. Review editor
 
-## 6. Editable tasks (review editor)
+Shows the plan title (editable), summary, assumptions, missing information,
+a vet-review banner when `professional_review_required`, and one editable
+card per task: title, description, category, time (empty = any time),
+weekday toggles, priority and the AI's reason. Tasks can be removed;
+manual tasks can be added (marked "Added by you"). **Regenerate** replaces
+the suggestions (asks first if they were edited). The header badge reads
+"AI suggestions — not saved yet" until approval.
 
-The review editor lets the user, before saving:
+## 7. Approve & save — `/api/activate-care-plan`
 
-- Rename any item; edit time and notes.
-- Change recurrence (toggle weekdays).
-- Reorder items (drag or up/down buttons on mobile).
-- Delete suggested items; add custom items.
-- See per-item category badges and a one-line AI summary with a
-  "regenerate" affordance (creates a new proposal; the current edits are
-  discarded with confirmation).
+- Body `{ petId, tasks[1..20] }`; every task re-validated with the same
+  schema; unknown fields stripped.
+- JWT verified, pet ownership re-checked, then one batch insert into the
+  existing `care_tasks` as the caller (RLS + `enforce_pet_owner` trigger):
+  `pet_id, title, category, time_of_day, days_of_week (ISO 1–7), notes`.
+  `user_id` comes from `auth.uid()`.
+- Idempotent: tasks whose (title, time, weekdays) already exist for the pet
+  are skipped; the response is `{ inserted, skipped, careTaskIds }`, so a
+  retried approval never creates duplicates.
+- `notes` = `pawly:ai|` + description (DECISIONS_LOG #27). The UI strips
+  the prefix and shows an "AI" badge in the checklist and task list;
+  editing an AI task keeps the prefix.
+- Saved tasks appear in the existing daily checklist on their weekdays and
+  behave like any other task (complete, edit, delete, pause).
+- Plan title, assumptions, missing information, priority and reason are
+  not stored (DECISIONS_LOG #28).
 
-## 7. Save & activate workflow
+## 8. Safety
 
-- "Save & activate" POSTs the final edited items to the
-  `activate-care-plan` Edge Function, which re-validates every item
-  server-side (same schema + limits) and inserts rows into `care_tasks`
-  with `source = 'ai'` in a single transaction-style batch.
-- Duplicate protection: items with identical `(pet_id, title,
-  time_of_day)` that already exist are skipped, and the response reports
-  counts `{ inserted, skipped }`.
-- "Discard" deletes the proposal client-side only; nothing was persisted.
-- Activated tasks appear on the daily checklist and are indistinguishable
-  in behavior from manual tasks (complete, edit, delete).
+The system prompt forbids diagnosis, medication, supplements as treatment,
+dosages, starting/stopping treatment, invented history or records,
+self-made vaccination schedules, calorie/food-amount targets and strenuous
+exercise for young, old, low-activity or unknown-age pets. Requests that
+look medical (symptoms, doses, medication…) are flagged server-side; the
+plan then carries `professional_review_required = true` and the UI shows a
+"talk to your vet" banner. A fixed disclaimer renders under every plan.
 
-## 8. AI safety restrictions
+## 9. Errors (user-facing copy in `contract.ts` → `ERROR_MESSAGES`)
 
-- The planner may **only** suggest care-routine items within the allowed
-  categories. It must not output medical advice, diagnoses, medication or
-  dosage guidance. The system prompt states this explicitly and the
-  category enum enforces it structurally.
-- A fixed disclaimer renders under every proposal: "Suggestions are
-  general guidance, not veterinary advice. For health concerns, ask your
-  vet."
-- User "focus" text is interpolated only into the user-role message,
-  length-capped, and never into the system prompt (prompt-injection
-  containment).
-- The OpenAI key exists only as an Edge Function secret; the client can
-  never reach OpenAI directly.
-- If generation fails, the user sees a retryable error and can always
-  build routines manually — AI is never a hard dependency.
+`unauthorized` (401), `pet_not_found` (403), `invalid_body` (400),
+`payload_too_large` (413), `rate_limited` (429), `request_in_progress`
+(409), `ai_not_configured` (503: missing or rejected key),
+`ai_quota_exceeded` (503: OpenAI quota or credit exhausted),
+`upstream_rate_limited` (503), `upstream_timeout` (504),
+`upstream_unavailable` (502: network or OpenAI 5xx), `output_truncated`
+(502), `invalid_model_output` (502), `save_failed` (500), `internal_error`
+(500). Messages never include keys, prompts, stack traces or database
+details. Server logs one JSON line per request with code, model, token
+counts and duration — no prompt text or pet data.
